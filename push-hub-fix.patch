@@ -1,0 +1,89 @@
+--- a/app/src/main/java/com/ar/bydlauncher/push/PushHub.kt
++++ b/app/src/main/java/com/ar/bydlauncher/push/PushHub.kt
+@@ -46,9 +46,14 @@
+     private const val SPAWN_RETRY_MAX_MS = 5 * 60_000L
+     private const val SOCKET_TIMEOUT_MS = 20_000
+     private const val STATUS_EVERY_MS = 60_000L
++    // Пауза перед запуском нового демона: живой демон сам переподключается за ~2 с, а запуск
++    // нового убивает старый. Без паузы каждый перезапуск приложения пересоздавал демон.
++    private const val STARTUP_GRACE_MS = 15_000L
++    private const val RECONNECT_GRACE_MS = 15_000L
+ 
+     private class Counter {
+         @Volatile var events = 0
++        @Volatile var sessionEvents = 0   // с последнего (пере)подключения демона
+         @Volatile var lastInt = 0
+         @Volatile var lastDouble = 0.0
+         @Volatile var lastAt = 0L
+@@ -66,6 +71,7 @@
+     @Volatile private var daemonPid = 0
+     @Volatile private var daemonUid = -1
+     @Volatile private var lastBeatAt = 0L
++    @Volatile private var connectedAtMs = 0L
+     @Volatile private var sessions = 0
+     @Volatile private var spawns = 0
+     @Volatile private var totalEvents = 0L
+@@ -91,6 +97,7 @@
+             if (running) return
+             appContext = context.applicationContext
+             running = true
++            nextSpawnAt = SystemClock.elapsedRealtime() + STARTUP_GRACE_MS
+         }
+         Thread({ serverLoop() }, "push-server").apply { isDaemon = true }.start()
+         Thread({ superviseLoop() }, "push-supervisor").apply { isDaemon = true }.start()
+@@ -174,6 +181,7 @@
+             writer.write(sb.toString()); writer.flush()
+ 
+             connected = true
++            connectedAtMs = SystemClock.elapsedRealtime()
+             sessions++
+             lastBeatAt = SystemClock.elapsedRealtime()
+             spawnFailures = 0
+@@ -200,8 +208,13 @@
+             if (running) Log.i(TAG, "session ended: ${t.javaClass.simpleName}: ${t.message}")
+         } finally {
+             if (current === s) {
++                if (connected) {
++                    // Реальная сессия оборвалась: даём демону шанс переподключиться самому.
++                    val upS = (SystemClock.elapsedRealtime() - connectedAtMs) / 1000
++                    nextSpawnAt = SystemClock.elapsedRealtime() + RECONNECT_GRACE_MS
++                    Log.i(TAG, "daemon disconnected after ${upS}s")
++                }
+                 connected = false
+-                Log.i(TAG, "daemon disconnected")
+             }
+             runCatching { s.close() }
+         }
+@@ -209,7 +222,7 @@
+ 
+     private fun onResults(list: List<PushResult>) {
+         results = list
+-        counters.clear()
++        counters.values.forEach { it.sessionEvents = 0 }
+         val ok = list.count { it.live }
+         Log.i(TAG, "subscription table: ok=$ok failed=${list.size - ok} of ${list.size}")
+         for (r in list) {
+@@ -230,6 +243,7 @@
+         val first = c.events == 0
+         c.lastInt = i; c.lastDouble = d; c.lastAt = now
+         c.events++
++        c.sessionEvents++
+         totalEvents++
+         if (first) Log.i(TAG, "first event ${PushFids.nameOf(fid)} fid=$fid int=$i double=$d")
+         _events.tryEmit(PushEvent(fid, PushFids.nameOf(fid), i, d, now))
+@@ -320,13 +334,14 @@
+         lines += "push: connected=$connected server=$serverBound daemonPid=$daemonPid uid=$daemonUid " +
+             "sessions=$sessions spawns=$spawns lastSpawn=\"$lastSpawnNote\" " +
+             "subscribed=$ok/${PushFids.all.size} events=$totalEvents " +
++            "sinceConnect=${if (connectedAtMs == 0L || !connected) "-" else "${(now - connectedAtMs) / 1000}s"} " +
+             "beatAge=${if (lastBeatAt == 0L) "-" else "${(now - lastBeatAt) / 1000}s"}"
+         for (f in PushFids.all) {
+             val r = res.firstOrNull { it.fid == f.fid }
+             val c = counters[f.fid]
+             val age = c?.takeIf { it.events > 0 }?.let { "${(now - it.lastAt) / 1000}s" } ?: "-"
+             lines += "${f.name.padEnd(14)} fid=${f.fid} dev=${r?.device ?: "-"} " +
+-                "${r?.outcome ?: "no result"} events=${c?.events ?: 0} " +
++                "${r?.outcome ?: "no result"} events=${c?.events ?: 0} sess=${c?.sessionEvents ?: 0} " +
+                 "int=${c?.lastInt ?: "-"} dbl=${c?.lastDouble ?: "-"} age=$age"
+         }
+         return lines
