@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <!-- текстовые уровни -->
+    <color name="t1">#FFFFFFFF</color>        <!-- чисто белый -->
+    <color name="t2">#F0FFFFFF</color>        <!-- 94% -->
+    <color name="t3">#C7FFFFFF</color>        <!-- 78% -->
+
+    <!-- tech-цвета -->
+    <color name="c_cyan">#4FD1C5</color>
+    <color name="c_teal">#4FD1C5</color>
+    <color name="c_amber">#FFB84D</color>
+    <color name="c_violet">#A88BFF</color>
+
+    <!-- стекло (для дока) -->
+    <color name="glass">#07FFFFFF</color>
+    <color name="glass_active">#0FFFFFFF</color>
+    <color name="stroke_glass">#0FFFFFFF</color>
+    <color name="stroke_active">#33FFFFFF</color>
+    <color name="c_transparent">#00000000</color>
+</resources>

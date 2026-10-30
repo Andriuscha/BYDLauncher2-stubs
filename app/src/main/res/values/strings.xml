@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">BYD Launcher</string>
+
+    <!-- Уведомление anchor-service -->
+    <string name="bg_channel_name">BYD Launcher</string>
+    <string name="bg_channel_desc">Фоновая работа лаунчера</string>
+    <string name="bg_notif_title">BYD Launcher</string>
+    <string name="bg_notif_text">Работает в фоне</string>
+
+    <!-- TripsActivity -->
+    <string name="trips_title">Поездки</string>
+    <string name="trips_empty">Пока нет завершённых поездок</string>
+    <string name="trips_back">Назад</string>
+    <string name="km_per_pct">Километров на 1% заряда</string>
+    <string name="trend">Тренд за неделю</string>
+    <string name="avg_speed">Средняя скорость</string>
+    <string name="range_icon_desc">Прогноз пробега электромобиля</string>
+    <string name="soc_icon_desc">Индикатор здоровья батареи (SOH)</string>Ы
+    <string name="accessibility_steering_wheel_description">Диагностика событий кнопок руля. На этом этапе нажатия не блокируются.</string>
+</resources>
